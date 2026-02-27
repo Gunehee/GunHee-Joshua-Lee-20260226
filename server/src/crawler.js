@@ -8,8 +8,8 @@ const HEADERS = {
 };
 
 const CRAWL_URLS = {
-  냉장고: 'https://namu.wiki/w/냉장고',
-  세탁기: 'https://namu.wiki/w/세탁기',
+  냉장고: 'https://www.price.go.kr/tprice/portal/main/search/searchMainList.do?searchKeyword=%EB%83%89%EC%9E%A5%EA%B3%A0',
+  세탁기: 'https://www.price.go.kr/tprice/portal/main/search/searchMainList.do?searchKeyword=%EC%84%B8%ED%83%81%EA%B8%B0',
 };
 
 async function crawlNaverShopping(query) {
@@ -19,29 +19,32 @@ async function crawlNaverShopping(query) {
   try {
     const { data } = await axios.get(url, { headers: HEADERS, timeout: 10000 });
     const $ = cheerio.load(data);
+    const crawledItems = [];
 
-    // 나무위키 본문 텍스트 추출
-    const paragraphs = [];
-    $('div.wiki-paragraph, p, div[class*="content"]').each((i, el) => {
+    $('tr, li, div').each((i, el) => {
+      if (i >= 30) return false;
       const text = $(el).text().trim();
-      if (text.length > 30 && text.length < 200) {
-        paragraphs.push(text);
+      const hasPrice = /[0-9,]{4,}원/.test(text);
+      const hasBrand = text.includes('삼성') || text.includes('LG');
+      if (hasPrice && hasBrand && text.length < 200) {
+        const priceMatch = text.match(/([0-9,]{4,})원/);
+        const price = priceMatch ? parseInt(priceMatch[1].replace(/,/g, '')) : 0;
+        const name = $(el).find('a, td, span').first().text().trim().slice(0, 60);
+        if (name && price > 100000) {
+          crawledItems.push({
+            name,
+            price,
+            link: url,
+            crawled_from: 'price_go_kr',
+            crawled_at: new Date().toISOString(),
+          });
+        }
       }
-      if (paragraphs.length >= 5) return false;
     });
 
-    if (paragraphs.length > 0) {
-      console.log(`✅ 크롤링 성공: ${category} → ${paragraphs.length}개 문단 수집`);
-      // mock 제품 데이터에 크롤링된 설명 추가
-      const items = mockProducts[category].map((p, i) => ({
-        name: `${p.brand} ${p.name}`,
-        price: p.price,
-        description: paragraphs[i % paragraphs.length],
-        link: url,
-        crawled_from: 'namu_wiki',
-        crawled_at: new Date().toISOString(),
-      }));
-      return { items, source: 'namu_wiki' };
+    if (crawledItems.length > 0) {
+      console.log(`✅ 크롤링 성공: ${category} → ${crawledItems.length}개 수집`);
+      return { items: crawledItems, source: 'price_go_kr' };
     }
 
     console.log(`⚠️ 파싱 결과 없음 → Mock 사용`);
@@ -59,10 +62,10 @@ function fallback(query) {
       name: `${p.brand} ${p.name}`,
       price: p.price,
       link: CRAWL_URLS[category],
-      crawled_from: 'namu_wiki_mock',
+      crawled_from: 'price_go_kr_mock',
       crawled_at: new Date().toISOString(),
     })),
-    source: 'namu_wiki_mock',
+    source: 'price_go_kr_mock',
   };
 }
 
