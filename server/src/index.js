@@ -92,20 +92,23 @@ app.get('/api/products/:category', (req, res) => {
 app.get('/api/debug-crawl', async (req, res) => {
   const axios = require('axios');
   const cheerio = require('cheerio');
-  const url = 'https://www.price.go.kr/tprice/portal/main/search/searchMainList.do?searchKeyword=%EB%83%89%EC%9E%A5%EA%B3%A0';
+  const url = 'https://ko.wikipedia.org/wiki/냉장고';
   try {
     const { data } = await axios.get(url, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         'Accept-Language': 'ko-KR,ko;q=0.9',
       },
-      timeout: 10000,
+      timeout: 8000,
     });
     const $ = cheerio.load(data);
-    res.json({
-      html_length: data.length,
-      sample: data.slice(0, 1000),
+    const paragraphs = [];
+    $('#mw-content-text p').each((i, el) => {
+      const text = $(el).text().trim();
+      if (text.length > 20) paragraphs.push(text.slice(0, 100));
+      if (paragraphs.length >= 5) return false;
     });
+    res.json({ html_length: data.length, paragraphs });
   } catch (err) {
     res.json({ error: err.message });
   }
