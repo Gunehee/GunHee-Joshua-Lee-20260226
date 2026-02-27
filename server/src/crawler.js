@@ -9,26 +9,35 @@ const HEADERS = {
   'Referer': 'https://www.danawa.com/',
 };
 
+// 냉장고: 102134, 세탁기: 102140
+const CATEGORY_CODES = {
+  냉장고: '102134',
+  세탁기: '102140',
+};
+
 async function crawlNaverShopping(query) {
-  const url = `https://search.danawa.com/dsearch.php?query=${encodeURIComponent(query)}&tab=main`;
+  const category = query.includes('냉장고') ? '냉장고' : '세탁기';
+  const cateCode = CATEGORY_CODES[category];
+  const url = `https://prod.danawa.com/list/?cate=${cateCode}&limit=10&sort=saveDESC`;
+
   try {
     const { data } = await axios.get(url, { headers: HEADERS, timeout: 10000 });
     const $ = cheerio.load(data);
     const crawledItems = [];
 
-    $('li.list-item').each((i, el) => {
+    $('li.prod-item, ul.product_list li').each((i, el) => {
       if (i >= 6) return false;
 
-      const name = $(el).find('p.prod-name a, a.click_log_product_standard_title_, .prod-name a').first().text().trim();
-      const priceText = $(el).find('p.price a span.num, .price-sect span.num, span.num').first().text().trim();
+      const name = $(el).find('.prod-name a, p.prod-name a').first().text().trim();
+      const priceText = $(el).find('.price-sect strong, .lowest_price strong').first().text().trim();
       const price = parseInt(priceText.replace(/[^0-9]/g, '')) || 0;
-      const link = $(el).find('p.prod-name a, a.click_log_product_standard_title_').first().attr('href') || '';
+      const link = $(el).find('.prod-name a').first().attr('href') || '';
 
       if (name && price > 100000) {
         crawledItems.push({
           name,
           price,
-          link: link.startsWith('http') ? link : `https://www.danawa.com${link}`,
+          link: link.startsWith('http') ? link : `https://prod.danawa.com${link}`,
           crawled_from: 'danawa',
           crawled_at: new Date().toISOString(),
         });
@@ -36,7 +45,7 @@ async function crawlNaverShopping(query) {
     });
 
     if (crawledItems.length > 0) {
-      console.log(`✅ 크롤링 성공: ${query} → ${crawledItems.length}개 수집`);
+      console.log(`✅ 크롤링 성공: ${category} → ${crawledItems.length}개 수집`);
       return { items: crawledItems, source: 'danawa' };
     }
 
@@ -54,7 +63,7 @@ function fallback(query) {
     items: mockProducts[category].map((p) => ({
       name: `${p.brand} ${p.name}`,
       price: p.price,
-      link: `https://search.danawa.com/dsearch.php?query=${encodeURIComponent(p.brand + ' ' + p.name)}`,
+      link: `https://prod.danawa.com/list/?cate=${CATEGORY_CODES[category]}`,
       crawled_from: 'danawa_mock',
       crawled_at: new Date().toISOString(),
     })),
