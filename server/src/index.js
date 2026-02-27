@@ -92,32 +92,27 @@ app.get('/api/products/:category', (req, res) => {
 app.get('/api/debug-crawl', async (req, res) => {
   const axios = require('axios');
   const cheerio = require('cheerio');
-  const url = 'https://www.samsung.com/sec/refrigerators/all-refrigerators/';
+  const url = `https://search.gmarket.co.kr/search?keyword=${encodeURIComponent('삼성 LG 냉장고')}&sort=2`;
   try {
     const { data } = await axios.get(url, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         'Accept-Language': 'ko-KR,ko;q=0.9',
+        'Referer': 'https://www.gmarket.co.kr/',
       },
       timeout: 10000,
     });
     const $ = cheerio.load(data);
-
-    // 가격(원) 포함된 요소 찾기
-    const results = [];
-    $('*').each((i, el) => {
+    const samples = [];
+    $('li, div').each((i, el) => {
+      const cls = $(el).attr('class') || '';
       const text = $(el).clone().children().remove().end().text().trim();
-      if (text.includes('원') && text.length < 50 && text.length > 3) {
-        results.push({
-          tag: el.name,
-          class: $(el).attr('class') || '',
-          text,
-        });
+      if (text.length > 5 && text.length < 80 && (cls.includes('item') || cls.includes('product') || cls.includes('search'))) {
+        samples.push({ tag: el.name, class: cls, text });
       }
-      if (results.length >= 10) return false;
+      if (samples.length >= 10) return false;
     });
-
-    res.json({ results });
+    res.json({ html_length: data.length, samples });
   } catch (err) {
     res.json({ error: err.message });
   }
