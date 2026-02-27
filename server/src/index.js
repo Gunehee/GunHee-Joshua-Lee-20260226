@@ -89,11 +89,10 @@ app.get('/api/products/:category', (req, res) => {
   res.json({ products: products[category] });
 });
 
-// 디버그용 - 셀렉터 확인
 app.get('/api/debug-crawl', async (req, res) => {
   const axios = require('axios');
   const cheerio = require('cheerio');
-  const url = `https://search.danawa.com/dsearch.php?query=${encodeURIComponent('냉장고 추천')}&tab=main`;
+  const url = `https://search.danawa.com/dsearch.php?query=${encodeURIComponent('냉장고')}&tab=main`;
   try {
     const { data } = await axios.get(url, {
       headers: {
@@ -104,15 +103,14 @@ app.get('/api/debug-crawl', async (req, res) => {
       timeout: 10000,
     });
     const $ = cheerio.load(data);
-    // 실제 li 클래스 목록 추출
-    const liClasses = [];
-    $('li').each((i, el) => {
-      if (i < 10) liClasses.push($(el).attr('class') || 'no-class');
-    });
+
+    // li.list-item 첫 번째 항목 HTML 전체 출력
+    const firstItem = $('li.list-item').first().html();
+    const itemCount = $('li.list-item').length;
+
     res.json({
-      html_length: data.length,
-      li_classes: liClasses,
-      sample_html: data.slice(0, 2000),
+      item_count: itemCount,
+      first_item_html: firstItem ? firstItem.slice(0, 3000) : 'NOT FOUND',
     });
   } catch (err) {
     res.json({ error: err.message });
