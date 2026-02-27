@@ -103,21 +103,21 @@ app.get('/api/debug-crawl', async (req, res) => {
     });
     const $ = cheerio.load(data);
 
-    // 클래스에 product/item 포함된 요소 샘플
-    const samples = [];
-    $('[class*="product"], [class*="item"], article').each((i, el) => {
-      if (i >= 5) return false;
-      samples.push({
-        tag: el.name,
-        class: $(el).attr('class') || '',
-        text: $(el).text().trim().slice(0, 100),
-      });
+    // 가격(원) 포함된 요소 찾기
+    const results = [];
+    $('*').each((i, el) => {
+      const text = $(el).clone().children().remove().end().text().trim();
+      if (text.includes('원') && text.length < 50 && text.length > 3) {
+        results.push({
+          tag: el.name,
+          class: $(el).attr('class') || '',
+          text,
+        });
+      }
+      if (results.length >= 10) return false;
     });
 
-    res.json({
-      html_length: data.length,
-      samples,
-    });
+    res.json({ results });
   } catch (err) {
     res.json({ error: err.message });
   }
