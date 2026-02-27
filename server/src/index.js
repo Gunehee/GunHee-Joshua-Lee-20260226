@@ -92,7 +92,7 @@ app.get('/api/products/:category', (req, res) => {
 app.get('/api/debug-crawl', async (req, res) => {
   const axios = require('axios');
   const cheerio = require('cheerio');
-  const url = `https://search.danawa.com/dsearch.php?query=${encodeURIComponent('냉장고')}&tab=main`;
+  const url = `https://prod.danawa.com/list/?cate=102134&limit=10&sort=saveDESC`;
   try {
     const { data } = await axios.get(url, {
       headers: {
@@ -103,15 +103,11 @@ app.get('/api/debug-crawl', async (req, res) => {
       timeout: 10000,
     });
     const $ = cheerio.load(data);
-
-    const firstItem = $('div.item').first().html();
-    const itemCount = $('div.item').length;
-    const wrapHtml = $('div#danawa_wrap').html();
-
+    const firstItem = $('li.prod-item').first().html();
+    const count = $('li.prod-item').length;
     res.json({
-      item_count: itemCount,
-      first_item_html: firstItem ? firstItem.slice(0, 2000) : 'NOT FOUND',
-      wrap_html_preview: wrapHtml ? wrapHtml.slice(0, 1000) : 'NOT FOUND',
+      count,
+      first_item: firstItem ? firstItem.slice(0, 2000) : 'NOT FOUND',
     });
   } catch (err) {
     res.json({ error: err.message });
