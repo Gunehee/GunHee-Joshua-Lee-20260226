@@ -104,21 +104,17 @@ app.get('/api/debug-crawl', async (req, res) => {
     });
     const $ = cheerio.load(data);
 
-    // 삼성 또는 LG 텍스트가 포함된 요소 찾기
+    // 가격 패턴(숫자,숫자)이 포함된 요소 찾기
     const results = [];
-    $('*').each((i, el) => {
-      const text = $(el).text().trim();
-      const tag = el.name;
+    $('div, li, ul').each((i, el) => {
       const cls = $(el).attr('class') || '';
-      if (
-        (text.includes('삼성') || text.includes('LG')) &&
-        text.length < 100 &&
-        text.length > 5 &&
-        ['li', 'div', 'p', 'a', 'span'].includes(tag)
-      ) {
-        results.push({ tag, class: cls, text: text.slice(0, 80) });
+      const id = $(el).attr('id') || '';
+      const text = $(el).children().length;
+      // prod 또는 price 포함된 class 찾기
+      if (cls.includes('prod') || cls.includes('price') || cls.includes('item') || cls.includes('search')) {
+        results.push({ tag: el.name, class: cls, id, children: text });
       }
-      if (results.length >= 15) return false;
+      if (results.length >= 20) return false;
     });
 
     res.json({ results });
