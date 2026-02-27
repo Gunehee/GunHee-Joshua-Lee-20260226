@@ -104,20 +104,15 @@ app.get('/api/debug-crawl', async (req, res) => {
     });
     const $ = cheerio.load(data);
 
-    // 가격 패턴(숫자,숫자)이 포함된 요소 찾기
-    const results = [];
-    $('div, li, ul').each((i, el) => {
-      const cls = $(el).attr('class') || '';
-      const id = $(el).attr('id') || '';
-      const text = $(el).children().length;
-      // prod 또는 price 포함된 class 찾기
-      if (cls.includes('prod') || cls.includes('price') || cls.includes('item') || cls.includes('search')) {
-        results.push({ tag: el.name, class: cls, id, children: text });
-      }
-      if (results.length >= 20) return false;
-    });
+    const firstItem = $('div.item').first().html();
+    const itemCount = $('div.item').length;
+    const wrapHtml = $('div#danawa_wrap').html();
 
-    res.json({ results });
+    res.json({
+      item_count: itemCount,
+      first_item_html: firstItem ? firstItem.slice(0, 2000) : 'NOT FOUND',
+      wrap_html_preview: wrapHtml ? wrapHtml.slice(0, 1000) : 'NOT FOUND',
+    });
   } catch (err) {
     res.json({ error: err.message });
   }
