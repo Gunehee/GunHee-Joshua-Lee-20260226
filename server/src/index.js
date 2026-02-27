@@ -104,14 +104,24 @@ app.get('/api/debug-crawl', async (req, res) => {
     });
     const $ = cheerio.load(data);
 
-    // li.list-item 첫 번째 항목 HTML 전체 출력
-    const firstItem = $('li.list-item').first().html();
-    const itemCount = $('li.list-item').length;
-
-    res.json({
-      item_count: itemCount,
-      first_item_html: firstItem ? firstItem.slice(0, 3000) : 'NOT FOUND',
+    // 삼성 또는 LG 텍스트가 포함된 요소 찾기
+    const results = [];
+    $('*').each((i, el) => {
+      const text = $(el).text().trim();
+      const tag = el.name;
+      const cls = $(el).attr('class') || '';
+      if (
+        (text.includes('삼성') || text.includes('LG')) &&
+        text.length < 100 &&
+        text.length > 5 &&
+        ['li', 'div', 'p', 'a', 'span'].includes(tag)
+      ) {
+        results.push({ tag, class: cls, text: text.slice(0, 80) });
+      }
+      if (results.length >= 15) return false;
     });
+
+    res.json({ results });
   } catch (err) {
     res.json({ error: err.message });
   }
