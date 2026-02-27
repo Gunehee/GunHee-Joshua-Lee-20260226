@@ -92,7 +92,7 @@ app.get('/api/products/:category', (req, res) => {
 app.get('/api/debug-crawl', async (req, res) => {
   const axios = require('axios');
   const cheerio = require('cheerio');
-  const url = 'https://namu.wiki/w/냉장고';
+  const url = 'https://www.price.go.kr/tprice/portal/main/search/searchMainList.do?searchKeyword=%EB%83%89%EC%9E%A5%EA%B3%A0';
   try {
     const { data } = await axios.get(url, {
       headers: {
@@ -102,15 +102,10 @@ app.get('/api/debug-crawl', async (req, res) => {
       timeout: 10000,
     });
     const $ = cheerio.load(data);
-    const samples = [];
-    $('p, div').each((i, el) => {
-      const text = $(el).clone().children().remove().end().text().trim();
-      if (text.length > 30 && text.length < 200) {
-        samples.push({ tag: el.name, class: $(el).attr('class') || '', text });
-      }
-      if (samples.length >= 5) return false;
+    res.json({
+      html_length: data.length,
+      sample: data.slice(0, 1000),
     });
-    res.json({ html_length: data.length, samples });
   } catch (err) {
     res.json({ error: err.message });
   }
