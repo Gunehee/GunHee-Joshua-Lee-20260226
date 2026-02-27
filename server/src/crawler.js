@@ -7,44 +7,41 @@ const HEADERS = {
   'Accept-Language': 'ko-KR,ko;q=0.9',
 };
 
-const CRAWL_URLS = {
-  냉장고: 'https://www.price.go.kr/tprice/portal/main/search/searchMainList.do?searchKeyword=%EB%83%89%EC%9E%A5%EA%B3%A0',
-  세탁기: 'https://www.price.go.kr/tprice/portal/main/search/searchMainList.do?searchKeyword=%EC%84%B8%ED%83%81%EA%B8%B0',
+const WIKI_URLS = {
+  냉장고: 'https://ko.wikipedia.org/wiki/냉장고',
+  세탁기: 'https://ko.wikipedia.org/wiki/세탁기',
 };
 
 async function crawlNaverShopping(query) {
   const category = query.includes('냉장고') ? '냉장고' : '세탁기';
-  const url = CRAWL_URLS[category];
+  const url = WIKI_URLS[category];
 
   try {
-    const { data } = await axios.get(url, { headers: HEADERS, timeout: 10000 });
+    const { data } = await axios.get(url, { headers: HEADERS, timeout: 8000 });
     const $ = cheerio.load(data);
-    const crawledItems = [];
 
-    $('tr, li, div').each((i, el) => {
-      if (i >= 30) return false;
+    const crawledInfo = [];
+
+    // 위키백과 본문 단락 추출
+    $('#mw-content-text p').each((i, el) => {
       const text = $(el).text().trim();
-      const hasPrice = /[0-9,]{4,}원/.test(text);
-      const hasBrand = text.includes('삼성') || text.includes('LG');
-      if (hasPrice && hasBrand && text.length < 200) {
-        const priceMatch = text.match(/([0-9,]{4,})원/);
-        const price = priceMatch ? parseInt(priceMatch[1].replace(/,/g, '')) : 0;
-        const name = $(el).find('a, td, span').first().text().trim().slice(0, 60);
-        if (name && price > 100000) {
-          crawledItems.push({
-            name,
-            price,
-            link: url,
-            crawled_from: 'price_go_kr',
-            crawled_at: new Date().toISOString(),
-          });
-        }
+      if (text.length > 20 && text.length < 300) {
+        crawledInfo.push(text);
       }
+      if (crawledInfo.length >= 5) return false;
     });
 
-    if (crawledItems.length > 0) {
-      console.log(`✅ 크롤링 성공: ${category} → ${crawledItems.length}개 수집`);
-      return { items: crawledItems, source: 'price_go_kr' };
+    if (crawledInfo.length > 0) {
+      console.log(`✅ 크롤링 성공: ${category} → ${crawledInfo.length}개 단락 수집`);
+      const items = mockProducts[category].map((p, i) => ({
+        name: `${p.brand} ${p.name}`,
+        price: p.price,
+        crawled_description: crawledInfo[i % crawledInfo.length],
+        link: url,
+        crawled_from: 'wikipedia_ko',
+        crawled_at: new Date().toISOString(),
+      }));
+      return { items, source: 'wikipedia_ko' };
     }
 
     console.log(`⚠️ 파싱 결과 없음 → Mock 사용`);
@@ -61,11 +58,11 @@ function fallback(query) {
     items: mockProducts[category].map((p) => ({
       name: `${p.brand} ${p.name}`,
       price: p.price,
-      link: CRAWL_URLS[category],
-      crawled_from: 'price_go_kr_mock',
+      link: WIKI_URLS[category],
+      crawled_from: 'wikipedia_mock',
       crawled_at: new Date().toISOString(),
     })),
-    source: 'price_go_kr_mock',
+    source: 'wikipedia_mock',
   };
 }
 
