@@ -16,27 +16,13 @@ async function crawlNaverShopping(query) {
     const $ = cheerio.load(data);
     const crawledItems = [];
 
-    // 다나와 셀렉터 여러 개 시도
-    const nameSelectors = ['.prod-name', '.prod_name', '.product_name', 'p.prod-name', 'a.prod-name'];
-    const priceSelectors = ['.price-sect strong', '.prod_price strong', '.low_price strong', 'span.price strong', '.price strong'];
-
-    $('li.prod-item, li.productUnit, div.prod-item').each((i, el) => {
+    $('li.list-item').each((i, el) => {
       if (i >= 6) return false;
 
-      let name = '';
-      for (const sel of nameSelectors) {
-        name = $(el).find(sel).first().text().trim();
-        if (name) break;
-      }
-
-      let priceText = '';
-      for (const sel of priceSelectors) {
-        priceText = $(el).find(sel).first().text().trim();
-        if (priceText) break;
-      }
-
+      const name = $(el).find('p.prod-name a, a.click_log_product_standard_title_, .prod-name a').first().text().trim();
+      const priceText = $(el).find('p.price a span.num, .price-sect span.num, span.num').first().text().trim();
       const price = parseInt(priceText.replace(/[^0-9]/g, '')) || 0;
-      const link = $(el).find('a').first().attr('href') || '';
+      const link = $(el).find('p.prod-name a, a.click_log_product_standard_title_').first().attr('href') || '';
 
       if (name && price > 100000) {
         crawledItems.push({
@@ -48,30 +34,6 @@ async function crawlNaverShopping(query) {
         });
       }
     });
-
-    // 셀렉터 실패 시 텍스트 기반으로 재시도
-    if (crawledItems.length === 0) {
-      $('li').each((i, el) => {
-        if (i >= 20) return false;
-        const text = $(el).text();
-        const hasPrice = /[0-9]{3,3},[0-9]{3}/.test(text);
-        const hasKeyword = text.includes('삼성') || text.includes('LG') || text.includes('Samsung');
-        if (hasPrice && hasKeyword) {
-          const priceMatch = text.match(/([0-9]{3,3},[0-9]{3,3})/);
-          const price = priceMatch ? parseInt(priceMatch[0].replace(/,/g, '')) : 0;
-          const name = $(el).find('a').first().text().trim().slice(0, 50);
-          if (name && price > 100000) {
-            crawledItems.push({
-              name,
-              price,
-              link: `https://search.danawa.com/dsearch.php?query=${encodeURIComponent(query)}`,
-              crawled_from: 'danawa',
-              crawled_at: new Date().toISOString(),
-            });
-          }
-        }
-      });
-    }
 
     if (crawledItems.length > 0) {
       console.log(`✅ 크롤링 성공: ${query} → ${crawledItems.length}개 수집`);
