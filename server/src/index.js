@@ -89,4 +89,34 @@ app.get('/api/products/:category', (req, res) => {
   res.json({ products: products[category] });
 });
 
+// 디버그용 - 셀렉터 확인
+app.get('/api/debug-crawl', async (req, res) => {
+  const axios = require('axios');
+  const cheerio = require('cheerio');
+  const url = `https://search.danawa.com/dsearch.php?query=${encodeURIComponent('냉장고 추천')}&tab=main`;
+  try {
+    const { data } = await axios.get(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept-Language': 'ko-KR,ko;q=0.9',
+        'Referer': 'https://www.danawa.com/',
+      },
+      timeout: 10000,
+    });
+    const $ = cheerio.load(data);
+    // 실제 li 클래스 목록 추출
+    const liClasses = [];
+    $('li').each((i, el) => {
+      if (i < 10) liClasses.push($(el).attr('class') || 'no-class');
+    });
+    res.json({
+      html_length: data.length,
+      li_classes: liClasses,
+      sample_html: data.slice(0, 2000),
+    });
+  } catch (err) {
+    res.json({ error: err.message });
+  }
+});
+
 app.listen(PORT, () => console.log(`✅ Deal-Agent server running on port ${PORT}`));
