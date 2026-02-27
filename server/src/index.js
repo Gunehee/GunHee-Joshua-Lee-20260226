@@ -92,22 +92,31 @@ app.get('/api/products/:category', (req, res) => {
 app.get('/api/debug-crawl', async (req, res) => {
   const axios = require('axios');
   const cheerio = require('cheerio');
-  const url = `https://prod.danawa.com/list/?cate=102134&limit=10&sort=saveDESC`;
+  const url = 'https://www.samsung.com/sec/refrigerators/all-refrigerators/';
   try {
     const { data } = await axios.get(url, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         'Accept-Language': 'ko-KR,ko;q=0.9',
-        'Referer': 'https://www.danawa.com/',
       },
       timeout: 10000,
     });
     const $ = cheerio.load(data);
-    const firstItem = $('li.prod-item').first().html();
-    const count = $('li.prod-item').length;
+
+    // 클래스에 product/item 포함된 요소 샘플
+    const samples = [];
+    $('[class*="product"], [class*="item"], article').each((i, el) => {
+      if (i >= 5) return false;
+      samples.push({
+        tag: el.name,
+        class: $(el).attr('class') || '',
+        text: $(el).text().trim().slice(0, 100),
+      });
+    });
+
     res.json({
-      count,
-      first_item: firstItem ? firstItem.slice(0, 2000) : 'NOT FOUND',
+      html_length: data.length,
+      samples,
     });
   } catch (err) {
     res.json({ error: err.message });
