@@ -89,29 +89,4 @@ app.get('/api/products/:category', (req, res) => {
   res.json({ products: products[category] });
 });
 
-app.get('/api/debug-crawl', async (req, res) => {
-  const axios = require('axios');
-  const cheerio = require('cheerio');
-  const url = 'https://ko.wikipedia.org/wiki/냉장고';
-  try {
-    const { data } = await axios.get(url, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Accept-Language': 'ko-KR,ko;q=0.9',
-      },
-      timeout: 8000,
-    });
-    const $ = cheerio.load(data);
-    const paragraphs = [];
-    $('#mw-content-text p').each((i, el) => {
-      const text = $(el).text().trim();
-      if (text.length > 20) paragraphs.push(text.slice(0, 100));
-      if (paragraphs.length >= 5) return false;
-    });
-    res.json({ html_length: data.length, paragraphs });
-  } catch (err) {
-    res.json({ error: err.message });
-  }
-});
-
 app.listen(PORT, () => console.log(`✅ Deal-Agent server running on port ${PORT}`));
