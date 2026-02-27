@@ -31,7 +31,7 @@ function LoadingOverlay({ message }) {
         <div className="loading-title">AI 분석 중</div>
         <div className="loading-message">{message}</div>
         <div className="loading-steps">
-          <div className="loading-step">📡 네이버 쇼핑 데이터 수집</div>
+          <div className="loading-step">📡 다나와 데이터 수집</div>
           <div className="loading-step">⚖️ 팀 우선순위 가중치 적용</div>
           <div className="loading-step">📊 Top 3 후보 선정</div>
         </div>
