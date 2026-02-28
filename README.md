@@ -1,4 +1,4 @@
-## 과제 2 구현 소감 및 설계 노트
+## 구현 소감 및 설계 노트
 
 **배포 URL: https://gun-hee-joshua-lee-20260226.vercel.app**
 
